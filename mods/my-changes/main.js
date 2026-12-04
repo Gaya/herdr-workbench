@@ -158,7 +158,8 @@ export default class Changes extends View {
   async close() { this.stopWatches(); }
 
   refresh(cx) {
-    if (this.loading || this.busy) return;
+    // A refresh that never settled (a stranded task) stops blocking after a minute.
+    if (this.busy || (this.loading && Date.now() - this.loadingAt < 60000)) return;
     const { cwd, on } = location(), context = key();
     if (context !== this.context) {
       this.context = context; this.repos = []; this.files = []; this.open = null; this.found = null;
@@ -166,7 +167,8 @@ export default class Changes extends View {
       this.stopWatches();
     }
     if (!cwd) return;
-    this.loading = true;
+    this.loading = true; this.loadingAt = Date.now();
+    const run = this.run = (this.run ?? 0) + 1;
     cx.spawn(async (cx) => {
       try {
         const top = await exec("git", ["rev-parse", "--show-toplevel"], { cwd, on });
@@ -184,7 +186,7 @@ export default class Changes extends View {
             repos.push({ root, name, ...r, files: r.files.map((f) => ({ ...f, repo: root, id: `${name}::${f.path}` })) });
           } catch { /* one broken repository doesn't hide the others */ }
         }
-        if (key() !== context) return;
+        if (key() !== context || this.run !== run) return;
         this.base = base; this.on = on; this.repos = repos; this.files = repos.flatMap((r) => r.files);
         this.error = repos.length ? null : `No git repository in ${basename(base)} or its subfolders`;
         this.watchAll(repos.map((r) => r.root), cx);
@@ -196,7 +198,7 @@ export default class Changes extends View {
           catch { if (key() === context) this.setLines(["Cannot preview this diff (too large or unreadable)"]); }
         }
       } catch (e) { if (key() === context) this.error = String(e); }
-      finally { this.loading = false; cx.notify(); }
+      finally { if (this.run === run) this.loading = false; cx.notify(); }
     });
   }
 
