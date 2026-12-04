@@ -1,6 +1,7 @@
 {
   "layout:herdr-workbench": {
-    "cmd-shift-up": "space.prev",
-    "cmd-shift-down": "space.next"
+    "cmd-shift-up": "my-projects.prev",
+    "cmd-shift-down": "my-projects.next",
+    "cmd-n": "tab.new"
   }
 }

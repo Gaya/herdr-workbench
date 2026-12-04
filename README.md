@@ -6,6 +6,12 @@ Built on Herdr 0.1.16's `main` layout.
 - **Status bar** (`claude-status`): your Claude plan's 5-hour and weekly usage
   with reset countdowns, plus the focused session's context usage. Bars turn
   amber, then red, as they fill.
+- **Projects** (`my-projects`): replaces Herdr's Spaces list. A project is a
+  folder you add, opened as one Herdr space. Click a project to go to it (or
+  reopen it if it was closed), and use `+` for a new tab in it. Right-click to
+  rename, close or remove a project. A space opened in a project's
+  folder becomes that project's space; the rest show under "Other spaces".
+  Local machine only.
 - **Agents list** (`my-agents`): Herdr's agents list, with each Claude session's
   context percentage.
 - **Files panel** (`my-files`): a lazy file browser for the focused pane's
@@ -47,8 +53,9 @@ Read this before installing:
    you already have under the same name.
 2. Merge the `layout:herdr-workbench` section of `keys.json` into
    `~/.config/herdr-app/keys.json`. It adds `cmd-shift-up` and
-   `cmd-shift-down` to switch to the space above or below, only while this
-   layout shows. Editing `keys.json` makes it yours: Herdr upgrades stop
+   `cmd-shift-down` to switch to the previous or next project, and makes
+   `cmd-n` open a new tab in the current project instead of a new space, only
+   while this layout shows. Editing `keys.json` makes it yours: Herdr upgrades stop
    adding new default shortcuts to it.
 3. Install the Claude Code status line script. It needs `jq`.
    ```sh
@@ -61,10 +68,10 @@ Read this before installing:
    ```
 4. Check the mods, then switch to the layout:
    ```sh
-   for m in claude-status my-agents my-changes my-files my-tabs; do herdr-app check ~/.config/herdr-app/mods/$m; done
+   for m in claude-status my-projects my-agents my-changes my-files my-tabs; do herdr-app check ~/.config/herdr-app/mods/$m; done
    herdr-app do layout.switch '{"name":"herdr-workbench"}'
    ```
    `ctrl-shift-l` switches back to your previous layout.
 
-The layout also uses Herdr's shipped `workspace-chrome`, `spaces` and `pane`
+The layout also uses Herdr's shipped `workspace-chrome` and `pane`
 mods.

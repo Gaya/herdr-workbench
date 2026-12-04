@@ -26,10 +26,10 @@
           "type": "column",
           "children": [
             {
-              "id": "spaces",
+              "id": "projects",
               "type": "block",
               "content": {
-                "mod": "spaces"
+                "mod": "my-projects"
               },
               "size": {
                 "weight": 1
