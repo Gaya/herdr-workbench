@@ -49,6 +49,6 @@ printf '%s' "$input" | jq -r --slurpfile cache "$cache" '
       (.context_window | select(. != null)
         | (.current_usage // {}) as $u
         | (($u.input_tokens // 0) + ($u.cache_creation_input_tokens // 0) + ($u.cache_read_input_tokens // 0)) as $used
-        | (.used_percentage // 0) as $p | "ctx \($p | bar) \($p)% \($used | k)/\(.context_window_size | k)")
+        | (.used_percentage // 0) as $p | "ctx \($p | bar) \($p)% \u001b[2m\($used | k)/\(.context_window_size | k)\u001b[0m")
     ] | map(select(. != null and . != "")) | join(" · ")
 ' 2>/dev/null || printf '%s' "$input" | jq -r '.model.display_name // ""' 2>/dev/null
