@@ -43,7 +43,8 @@ printf '%s' "$input" | jq -r --slurpfile cache "$cache" '
     | (if $l == "reset" then 0 else (.used_percentage // 0 | round) end) as $p
     | "\($name) \($p | bar) \($p)% \u001b[2m\($l)\u001b[0m";
   (.rate_limits // ($cache[0].rate_limits)) as $rl
-  | [ .model.display_name,
+  | [ ([.model.display_name, (.effort.level | select(. != null and . != "") | "\u001b[2m\(.)\u001b[0m")]
+       | map(select(. != null)) | join(" ")),
       ($rl.five_hour | select(. != null) | limit("5h")),
       ($rl.seven_day | select(. != null) | limit("wk")),
       (.context_window | select(. != null)
