@@ -20,5 +20,23 @@ if [ -n "$HC_TERMINAL_ID" ]; then
   # Terminals are reused by id; drop files of sessions gone for over a day.
   find "$dir" -name '*.json' -mtime +1 -delete 2>/dev/null
 fi
-# Claude Code's own status line shows just the model.
-printf '%s' "$input" | jq -r '.model.display_name // ""' 2>/dev/null
+# Claude Code's own status line: model, context use, and plan limits.
+# Rate limits fall back to the cache when this update has none.
+printf '%s' "$input" | jq -r --slurpfile cache "$cache" '
+  def k: if . >= 1000000 then "\(. / 100000 | floor / 10)M"
+         elif . >= 1000 then "\(. / 1000 | floor)k" else "\(.)" end;
+  # 8-cell bar, green under 50%, yellow under 80%, red from 80%.
+  def bar: (. / 12.5 | round | if . > 8 then 8 elif . < 0 then 0 else . end) as $n
+    | (if . >= 80 then "31" elif . >= 50 then "33" else "32" end) as $c
+    | "\u001b[\($c)m" + ([range($n)] | map("■") | join(""))
+      + "\u001b[2m" + ([range(8 - $n)] | map("□") | join("")) + "\u001b[0m";
+  (.rate_limits // ($cache[0].rate_limits)) as $rl
+  | [ .model.display_name,
+      ($rl.five_hour.used_percentage | select(. != null) | "5h \(bar) \(.)%"),
+      ($rl.seven_day.used_percentage | select(. != null) | "wk \(bar) \(.)%"),
+      (.context_window | select(. != null)
+        | (.current_usage // {}) as $u
+        | (($u.input_tokens // 0) + ($u.cache_creation_input_tokens // 0) + ($u.cache_read_input_tokens // 0)) as $used
+        | (.used_percentage // 0) as $p | "ctx \($p | bar) \($p)% \($used | k)/\(.context_window_size | k)")
+    ] | map(select(. != null and . != "")) | join(" · ")
+' 2>/dev/null || printf '%s' "$input" | jq -r '.model.display_name // ""' 2>/dev/null
