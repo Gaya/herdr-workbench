@@ -30,10 +30,22 @@ printf '%s' "$input" | jq -r --slurpfile cache "$cache" '
     | (if . >= 80 then "31" elif . >= 50 then "33" else "32" end) as $c
     | "\u001b[\($c)m" + ([range($n)] | map("■") | join(""))
       + "\u001b[2m" + ([range(8 - $n)] | map("□") | join("")) + "\u001b[0m";
+  # Time until a limit resets, as the herdr status bar shows it: 42m, 3h05m, 2d4h.
+  def left: (if . == null then null elif type == "number" then (if . < 1e12 then . else . / 1000 end)
+             else (sub("\\.[0-9]+"; "") | sub("Z$"; "") | . + "Z" | fromdateiso8601? ) end) as $at
+    | if $at == null then "?" else ($at - now | floor) as $s
+      | if $s <= 0 then "reset"
+        elif $s < 3600 then "\([1, ($s / 60 | floor)] | max)m"
+        elif $s < 86400 then "\($s / 3600 | floor)h\($s % 3600 / 60 | floor | tostring | if length < 2 then "0" + . else . end)m"
+        else "\($s / 86400 | floor)d\($s % 86400 / 3600 | floor)h" end end;
+  # A limit: bar, percent, and dimmed time to reset; 0% once it has reset.
+  def limit($name): (.resets_at | left) as $l
+    | (if $l == "reset" then 0 else (.used_percentage // 0 | round) end) as $p
+    | "\($name) \($p | bar) \($p)% \u001b[2m\($l)\u001b[0m";
   (.rate_limits // ($cache[0].rate_limits)) as $rl
   | [ .model.display_name,
-      ($rl.five_hour.used_percentage | select(. != null) | "5h \(bar) \(.)%"),
-      ($rl.seven_day.used_percentage | select(. != null) | "wk \(bar) \(.)%"),
+      ($rl.five_hour | select(. != null) | limit("5h")),
+      ($rl.seven_day | select(. != null) | limit("wk")),
       (.context_window | select(. != null)
         | (.current_usage // {}) as $u
         | (($u.input_tokens // 0) + ($u.cache_creation_input_tokens // 0) + ($u.cache_read_input_tokens // 0)) as $used
