@@ -33,12 +33,6 @@ async function readContexts(list) {
   return out;
 }
 
-const kTokens = (n) => (n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : `${Math.round(n / 1000)}k`);
-function ctxTip(cw) {
-  const u = cw.current_usage ?? {};
-  const used = (u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0);
-  return `Context: ${used ? kTokens(used) : `${Math.round(cw.used_percentage)}%`} of ${kTokens(cw.context_window_size ?? 0)} tokens`;
-}
 // A bar's fill: its own colour, amber from `warn`%, red from `crit`%. The text stays muted.
 const fillColor = (t, base, pct, [warn, crit]) => (pct >= crit ? t.blocked : pct >= warn ? t.working : base);
 // Context gets worse well before it's full; a limit only bites near 100%.
@@ -103,7 +97,7 @@ export default class WorkspaceStatus extends View {
 
   ctxBar(t, cw) {
     const pct = Math.round(cw.used_percentage);
-    return h_flex().id("usage-ctx").gap(5).items_center().tooltip(ctxTip(cw))
+    return h_flex().id("usage-ctx").gap(5).items_center()
       .child(div().text_color(t.dim).child("ctx"))
       .child(div().w(34).h(5).rounded(3).bg(t.border)
         .child(div().h_full().w(Math.max(0, Math.min(34, (34 * pct) / 100))).rounded(3).bg(fillColor(t, t.accent, pct, CTX_AT))))

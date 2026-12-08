@@ -23,8 +23,6 @@ fi
 # Claude Code's own status line: model, context use, and plan limits.
 # Rate limits fall back to the cache when this update has none.
 printf '%s' "$input" | jq -r --slurpfile cache "$cache" '
-  def k: if . >= 1000000 then "\(. / 100000 | floor / 10)M"
-         elif . >= 1000 then "\(. / 1000 | floor)k" else "\(.)" end;
   # 8-cell bar, green under 50%, yellow under 80%, red from 80%.
   def bar: (. / 12.5 | round | if . > 8 then 8 elif . < 0 then 0 else . end) as $n
     | (if . >= 80 then "31" elif . >= 50 then "33" else "32" end) as $c
@@ -48,8 +46,6 @@ printf '%s' "$input" | jq -r --slurpfile cache "$cache" '
       ($rl.five_hour | select(. != null) | limit("5h")),
       ($rl.seven_day | select(. != null) | limit("wk")),
       (.context_window | select(. != null)
-        | (.current_usage // {}) as $u
-        | (($u.input_tokens // 0) + ($u.cache_creation_input_tokens // 0) + ($u.cache_read_input_tokens // 0)) as $used
-        | (.used_percentage // 0) as $p | "ctx \($p | bar) \($p)% \u001b[2m\($used | k)/\(.context_window_size | k)\u001b[0m")
+        | (.used_percentage // 0) as $p | "ctx \($p | bar) \($p)%")
     ] | map(select(. != null and . != "")) | join(" · ")
 ' 2>/dev/null || printf '%s' "$input" | jq -r '.model.display_name // ""' 2>/dev/null

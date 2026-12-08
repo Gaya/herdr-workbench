@@ -69,12 +69,6 @@ async function readContexts(list) {
   return out;
 }
 
-const kTokens = (n) => (n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : `${Math.round(n / 1000)}k`);
-function ctxTip(cw) {
-  const u = cw.current_usage ?? {};
-  const used = (u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0);
-  return `Context: ${used ? kTokens(used) : `${Math.round(cw.used_percentage)}%`} of ${kTokens(cw.context_window_size ?? 0)} tokens`;
-}
 const ctxColor = (t, pct) => (pct >= 85 ? t.blocked : pct >= 60 ? t.working : t.muted);
 
 const RANK = { blocked: 4, done: 3, working: 2, idle: 1 };
@@ -143,7 +137,7 @@ export default class Agents extends View {
     const cw = this.ctx?.[a.address];
     if (!cw) return null;
     const pct = Math.round(cw.used_percentage);
-    return div().id(`ctx-${a.address}`).flex_none().text_size(11).text_color(ctxColor(t, pct)).tooltip(ctxTip(cw)).child(`${pct}%`);
+    return div().id(`ctx-${a.address}`).flex_none().text_size(11).text_color(ctxColor(t, pct)).child(`${pct}%`);
   }
 
   // Stamps agents whose state changed. Done and idle count as one: looking at a
